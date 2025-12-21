@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>115會考｜倒數系統</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Noto+Sans+TC:wght@100;400;900&family=JetBrains+Mono:wght@700&display=swap');
+        
+        body {
+            background-color: #000; color: #fff;
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0; overflow: hidden; height: 100vh;
+            user-select: none; -webkit-user-select: none;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .ui-main {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; width: 100%; z-index: 10; position: relative;
+        }
+
+        .ui-d-num {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 20vw; line-height: 0.8;
+            background: linear-gradient(180deg, #ffffff 60%, #151515 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            font-weight: 900;
+        }
+
+        /* 隱藏的下載容器 */
+        #poster-export {
+            width: 600px; height: 850px;
+            background: #000; padding: 80px 60px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            position: fixed; left: -9999px;
+        }
+
+        .poster-num {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 190px; line-height: 0.8; letter-spacing: -10px;
+            font-weight: 900; color: #fff;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="ui-main">
+        <div class="mb-8 opacity-10 tracking-[1.5em] text-[10px] font-black uppercase">
+            Official Countdown
+        </div>
+        
+        <div class="flex flex-col items-center">
+            <span id="ui-d" class="ui-d-num">---</span>
+            <div class="mt-4 text-blue-600 font-black tracking-[1em] text-xs uppercase">Days</div>
+        </div>
+
+        <div class="flex gap-16 mt-16 p-4">
+            <div class="flex flex-col items-center">
+                <span id="ui-h" class="text-5xl font-black mono text-white">00</span>
+                <span class="text-[8px] opacity-20 mt-2 tracking-widest">小時</span>
+            </div>
+            <div class="flex flex-col items-center border-x border-white/5 px-16">
+                <span id="ui-m" class="text-5xl font-black mono text-white">00</span>
+                <span class="text-[8px] opacity-20 mt-2 tracking-widest">分鐘</span>
+            </div>
+            <div class="flex flex-col items-center">
+                <span id="ui-s" class="text-5xl font-black mono text-blue-600">00</span>
+                <span class="text-[8px] opacity-20 mt-2 tracking-widest">秒數</span>
+            </div>
+        </div>
+
+        <div class="mt-24 flex flex-col items-center gap-6">
+            <p id="ui-quote" class="text-lg font-light tracking-[0.4em] text-white/20 italic"></p>
+            
+            <div class="flex flex-col items-center gap-4">
+                <button id="btn-dl" class="px-12 py-3 bg-white text-black font-black text-xs tracking-[0.5em] rounded-full hover:bg-blue-600 hover:text-white transition-all">
+                    生成分享海報
+                </button>
+                <p class="text-[20px] text-white/20 tracking-widest uppercase">
+                    實際考試日期請以官方公告為準
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div id="poster-export">
+        <div class="flex justify-between items-start">
+            <div class="space-y-1">
+                <span class="text-blue-600 font-black text-[10px] tracking-[0.3em] uppercase italic">Examination Report</span>
+                <h2 class="text-3xl font-black tracking-tighter">115 會考倒數</h2>
+            </div>
+            <div class="text-right">
+                <span class="text-5xl font-black opacity-[0.05]">115</span>
+            </div>
+        </div>
+
+        <div class="my-auto">
+            <div class="mb-4 opacity-30 text-[10px] font-black tracking-[0.4em] uppercase">Remaining Days</div>
+            <div class="flex items-baseline">
+                <span id="card-d" class="poster-num">---</span>
+                <span class="text-3xl font-black ml-4 opacity-10">天</span>
+            </div>
+            
+            <div class="mt-16">
+                <div class="w-10 h-1 bg-blue-600 mb-8 opacity-50"></div>
+                <p id="card-quote" class="text-4xl font-black leading-tight tracking-tight text-white"></p>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-end border-t border-white/5 pt-12">
+            <div class="flex flex-col gap-2">
+                <p id="card-url" class="text-[14px] font-bold mono text-white/40 tracking-tighter uppercase"></p>
+                <p class="text-[8px] text-white/20 tracking-wider font-bold">註：實際考試日期請以官方公告為準</p>
+            </div>
+            <div class="text-right">
+                <span class="text-[8px] font-bold text-white/5 mono">VER.115_AUTH_LOCKED</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const quotes = [
+                "願你在合筆入鞘之時，有如拔劍出征之勢。",
+                "乾坤未定，你我皆是黑馬。",
+                "所有努力，都會在終點綻放。",
+                "所謂的奇蹟，是努力的另一個名字。",
+                "星光不問趕路人，時光不負有心人。",
+                "現在偷懶流的汗，未來都會變成淚。"
+            ];
+
+            const target = new Date("2026-05-16T00:00:00").getTime();
+            const quote = quotes[Math.floor(Math.random() * quotes.length)];
+
+            function update() {
+                const now = new Date().getTime();
+                const d = target - now;
+                const _d = Math.floor(d / 86400000);
+                const _h = Math.floor((d % 86400000) / 3600000);
+                const _m = Math.floor((d % 3600000) / 60000);
+                const _s = Math.floor((d % 60000) / 1000);
+
+                document.getElementById('ui-d').innerText = _d;
+                document.getElementById('ui-h').innerText = String(_h).padStart(2, '0');
+                document.getElementById('ui-m').innerText = String(_m).padStart(2, '0');
+                document.getElementById('ui-s').innerText = String(_s).padStart(2, '0');
+                document.getElementById('ui-quote').innerText = quote;
+
+                document.getElementById('card-d').innerText = _d;
+                document.getElementById('card-quote').innerText = quote;
+                
+                // 自動偵測連結鎖定
+                const host = window.location.hostname.toUpperCase() || "115-COUNTDOWN-OFFICIAL";
+                document.getElementById('card-url').innerText = "LINK: " + host;
+            }
+
+            // 安全防護
+            document.onkeydown = function(e) {
+                if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74))) return false;
+            };
+
+            document.getElementById('btn-dl').onclick = function() {
+                const b = this;
+                b.style.display = "none"; 
+                html2canvas(document.getElementById('poster-export'), {
+                    scale: 3, backgroundColor: "#000"
+                }).then(c => {
+                    const l = document.createElement('a');
+                    l.download = `115倒數_D${document.getElementById('ui-d').innerText}.png`;
+                    l.href = c.toDataURL();
+                    l.click();
+                    b.style.display = "block";
+                });
+            };
+
+            setInterval(update, 1000);
+            update();
+        })();
+    </script>
+</body>
+</html>
