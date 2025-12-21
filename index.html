@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>115會考｜倒數系統</title>
+    <title>115會考｜實時倒數追蹤</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -18,6 +18,7 @@
 
         .mono { font-family: 'JetBrains Mono', monospace; }
 
+        /* 網頁主介面 */
         .ui-main {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             height: 100%; width: 100%; z-index: 10; position: relative;
@@ -25,13 +26,13 @@
 
         .ui-d-num {
             font-family: 'Montserrat', sans-serif;
-            font-size: 20vw; line-height: 0.8;
+            font-size: 18vw; line-height: 0.8;
             background: linear-gradient(180deg, #ffffff 60%, #151515 100%);
             -webkit-background-clip: text; -webkit-text-fill-color: transparent;
             font-weight: 900;
         }
 
-        /* 隱藏的下載容器 */
+        /* 隱藏的下載海報容器 */
         #poster-export {
             width: 600px; height: 850px;
             background: #000; padding: 80px 60px;
@@ -44,44 +45,62 @@
             font-size: 190px; line-height: 0.8; letter-spacing: -10px;
             font-weight: 900; color: #fff;
         }
+
+        /* 極淡的防偽背景標記 */
+        .bg-marker {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-wrap: wrap; opacity: 0.015; pointer-events: none; z-index: 1;
+        }
     </style>
 </head>
 <body oncontextmenu="return false;">
 
+    <div class="bg-marker">
+        <script>
+            for(let i=0; i<15; i++) {
+                document.write('<div class="p-12 text-[1vw] mono">TRACKER-ORIGINAL-115</div>');
+            }
+        </script>
+    </div>
+
     <div class="ui-main">
-        <div class="mb-8 opacity-10 tracking-[1.5em] text-[10px] font-black uppercase">
-            Official Countdown
+        <div class="mb-8 opacity-20 tracking-[1.5em] text-[10px] font-black uppercase">
+            115 Exam Tracker
         </div>
         
-        <div class="flex flex-col items-center">
+        <div class="flex flex-col items-center relative">
             <span id="ui-d" class="ui-d-num">---</span>
-            <div class="mt-4 text-blue-600 font-black tracking-[1em] text-xs uppercase">Days</div>
+            <div class="mt-4 flex items-center gap-4">
+                <span class="w-8 h-[1px] bg-blue-600/50"></span>
+                <span class="text-blue-500 font-black tracking-[0.8em] text-xs uppercase">Days</span>
+                <span class="w-8 h-[1px] bg-blue-600/50"></span>
+            </div>
         </div>
 
-        <div class="flex gap-16 mt-16 p-4">
+        <div class="flex gap-16 mt-16 p-6 border-y border-white/5">
             <div class="flex flex-col items-center">
                 <span id="ui-h" class="text-5xl font-black mono text-white">00</span>
-                <span class="text-[8px] opacity-20 mt-2 tracking-widest">小時</span>
+                <span class="text-[8px] opacity-20 mt-2 tracking-widest uppercase font-bold">Hours</span>
             </div>
-            <div class="flex flex-col items-center border-x border-white/5 px-16">
+            <div class="flex flex-col items-center border-x border-white/10 px-16">
                 <span id="ui-m" class="text-5xl font-black mono text-white">00</span>
-                <span class="text-[8px] opacity-20 mt-2 tracking-widest">分鐘</span>
+                <span class="text-[8px] opacity-20 mt-2 tracking-widest uppercase font-bold">Mins</span>
             </div>
             <div class="flex flex-col items-center">
                 <span id="ui-s" class="text-5xl font-black mono text-blue-600">00</span>
-                <span class="text-[8px] opacity-20 mt-2 tracking-widest">秒數</span>
+                <span class="text-[8px] opacity-20 mt-2 tracking-widest uppercase font-bold">Secs</span>
             </div>
         </div>
 
-        <div class="mt-24 flex flex-col items-center gap-6">
-            <p id="ui-quote" class="text-lg font-light tracking-[0.4em] text-white/20 italic"></p>
+        <div class="mt-20 flex flex-col items-center gap-8">
+            <p id="ui-quote" class="text-xl font-light tracking-[0.4em] text-white/30 italic text-center max-w-xl"></p>
             
             <div class="flex flex-col items-center gap-4">
-                <button id="btn-dl" class="px-12 py-3 bg-white text-black font-black text-xs tracking-[0.5em] rounded-full hover:bg-blue-600 hover:text-white transition-all">
+                <button id="btn-dl" class="px-14 py-4 bg-white text-black font-black text-xs tracking-[0.5em] rounded-full hover:bg-blue-600 hover:text-white transition-all shadow-xl active:scale-95">
                     生成分享海報
                 </button>
-                <p class="text-[20px] text-white/20 tracking-widest uppercase">
-                    實際考試日期請以官方公告為準
+                <p class="text-[9px] text-white/10 tracking-widest uppercase">
+                    註：本站僅供追蹤參考，實際考試日期請以官方公告為準
                 </p>
             </div>
         </div>
@@ -90,41 +109,42 @@
     <div id="poster-export">
         <div class="flex justify-between items-start">
             <div class="space-y-1">
-                <span class="text-blue-600 font-black text-[10px] tracking-[0.3em] uppercase italic">Examination Report</span>
+                <span class="text-blue-600 font-black text-[10px] tracking-[0.3em] uppercase">Time Tracker</span>
                 <h2 class="text-3xl font-black tracking-tighter">115 會考倒數</h2>
             </div>
             <div class="text-right">
-                <span class="text-5xl font-black opacity-[0.05]">115</span>
+                <span class="text-6xl font-black opacity-[0.03]">115</span>
             </div>
         </div>
 
-        <div class="my-auto">
-            <div class="mb-4 opacity-30 text-[10px] font-black tracking-[0.4em] uppercase">Remaining Days</div>
+        <div class="my-auto relative">
+            <div class="mb-4 opacity-30 text-[10px] font-black tracking-[0.4em] uppercase">Remaining Time</div>
             <div class="flex items-baseline">
                 <span id="card-d" class="poster-num">---</span>
-                <span class="text-3xl font-black ml-4 opacity-10">天</span>
+                <span class="text-4xl font-black ml-4 opacity-10">天</span>
             </div>
             
             <div class="mt-16">
-                <div class="w-10 h-1 bg-blue-600 mb-8 opacity-50"></div>
+                <div class="w-12 h-1 bg-blue-600 mb-8 opacity-60"></div>
                 <p id="card-quote" class="text-4xl font-black leading-tight tracking-tight text-white"></p>
             </div>
         </div>
 
         <div class="flex justify-between items-end border-t border-white/5 pt-12">
             <div class="flex flex-col gap-2">
-                <p id="card-url" class="text-[14px] font-bold mono text-white/40 tracking-tighter uppercase"></p>
-                <p class="text-[8px] text-white/20 tracking-wider font-bold">註：實際考試日期請以官方公告為準</p>
+                <p id="card-url" class="text-[14px] font-bold mono text-white/40 tracking-tighter"></p>
+                <p class="text-[8px] text-white/20 tracking-wider font-bold">實際考試日期請以官方公告為準</p>
             </div>
             <div class="text-right">
-                <span class="text-[8px] font-bold text-white/5 mono">VER.115_AUTH_LOCKED</span>
+                <span class="text-[8px] font-bold text-white/5 mono">VER.TRACKER_AUTH_LOCKED</span>
             </div>
         </div>
     </div>
 
     <script>
         (function() {
-            const quotes = [
+            // 系統格言
+            const _q = [
                 "願你在合筆入鞘之時，有如拔劍出征之勢。",
                 "乾坤未定，你我皆是黑馬。",
                 "所有努力，都會在終點綻放。",
@@ -133,52 +153,59 @@
                 "現在偷懶流的汗，未來都會變成淚。"
             ];
 
-            const target = new Date("2026-05-16T00:00:00").getTime();
-            const quote = quotes[Math.floor(Math.random() * quotes.length)];
+            const _targetDate = new Date("2026-05-16T00:00:00").getTime();
+            const _selectedQuote = _q[Math.floor(Math.random() * _q.length)];
 
-            function update() {
+            function _refresh() {
                 const now = new Date().getTime();
-                const d = target - now;
-                const _d = Math.floor(d / 86400000);
-                const _h = Math.floor((d % 86400000) / 3600000);
-                const _m = Math.floor((d % 3600000) / 60000);
-                const _s = Math.floor((d % 60000) / 1000);
+                const diff = _targetDate - now;
+                const d = Math.floor(diff / 86400000);
+                const h = Math.floor((diff % 86400000) / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                const s = Math.floor((diff % 60000) / 1000);
 
-                document.getElementById('ui-d').innerText = _d;
-                document.getElementById('ui-h').innerText = String(_h).padStart(2, '0');
-                document.getElementById('ui-m').innerText = String(_m).padStart(2, '0');
-                document.getElementById('ui-s').innerText = String(_s).padStart(2, '0');
-                document.getElementById('ui-quote').innerText = quote;
+                // 網頁更新
+                document.getElementById('ui-d').innerText = d;
+                document.getElementById('ui-h').innerText = String(h).padStart(2, '0');
+                document.getElementById('ui-m').innerText = String(m).padStart(2, '0');
+                document.getElementById('ui-s').innerText = String(s).padStart(2, '0');
+                document.getElementById('ui-quote').innerText = _selectedQuote;
 
-                document.getElementById('card-d').innerText = _d;
-                document.getElementById('card-quote').innerText = quote;
+                // 海報更新
+                document.getElementById('card-d').innerText = d;
+                document.getElementById('card-quote').innerText = _selectedQuote;
                 
-                // 自動偵測連結鎖定
-                const host = window.location.hostname.toUpperCase() || "115-COUNTDOWN-OFFICIAL";
-                document.getElementById('card-url').innerText = "LINK: " + host;
+                // 網址強制偵測與偽裝
+                const site = window.location.hostname.toUpperCase() || "LOCAL-PREVIEW";
+                document.getElementById('card-url').innerText = "TRACKER-ID: " + site;
             }
 
-            // 安全防護
+            // 禁止 F12 開發者工具
             document.onkeydown = function(e) {
                 if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74))) return false;
             };
 
+            // 下載功能與隱藏處理
             document.getElementById('btn-dl').onclick = function() {
                 const b = this;
-                b.style.display = "none"; 
+                const note = b.nextElementSibling;
+                b.style.opacity = "0"; 
+                note.style.opacity = "0";
+                
                 html2canvas(document.getElementById('poster-export'), {
                     scale: 3, backgroundColor: "#000"
-                }).then(c => {
-                    const l = document.createElement('a');
-                    l.download = `115倒數_D${document.getElementById('ui-d').innerText}.png`;
-                    l.href = c.toDataURL();
-                    l.click();
-                    b.style.display = "block";
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `115倒數_D${document.getElementById('ui-d').innerText}.png`;
+                    link.href = canvas.toDataURL();
+                    link.click();
+                    b.style.opacity = "1";
+                    note.style.opacity = "0.1";
                 });
             };
 
-            setInterval(update, 1000);
-            update();
+            setInterval(_refresh, 1000);
+            _refresh();
         })();
     </script>
 </body>
