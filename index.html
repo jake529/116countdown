@@ -3,12 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>115會考｜實時倒數追蹤</title>
+    <title>115會考倒數</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Noto+Sans+TC:wght@400;900&family=JetBrains+Mono:wght@700&display=swap');
+        /* 匯入 Google Fonts*/
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@700&display=swap');
         
+        :root {
+            --poster-scale: 0.45;
+            --num-color: #ffffff;
+            --accent-color: #3b82f6;
+        }
+
         body {
             background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
             color: #fff;
@@ -16,16 +23,20 @@
             margin: 0; padding: 0; min-height: 100vh;
             display: flex; flex-direction: column; overflow: hidden;
             user-select: none; -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .mono { font-family: 'JetBrains Mono', monospace; }
+        .serif { font-family: 'Noto Serif TC', serif; }
+        .sans { font-family: 'Noto Sans TC', sans-serif; }
+        .montserrat { font-family: 'Montserrat', sans-serif; }
 
-        /* 超隱密水印 */
+        /* 防盜水印 */
         .ghost-watermark {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             pointer-events: none; z-index: 1;
             display: flex; flex-wrap: wrap; justify-content: space-around;
-            opacity: 0.008; font-size: 10px;
+            opacity: 0.005; font-size: 10px;
         }
 
         .container-main {
@@ -47,139 +58,466 @@
             display: flex; gap: clamp(10px, 4vw, 40px);
             margin-top: 2.5rem; width: 100%; max-width: 500px; justify-content: center;
         }
-
         .time-unit { display: flex; flex-direction: column; align-items: center; }
         .time-val { font-size: clamp(28px, 8vw, 48px); font-weight: 900; }
-        .time-label { font-size: 10px; opacity: 0.3; letter-spacing: 0.2em; text-transform: uppercase; }
+        .time-label { font-size: 12px; opacity: 0.4; letter-spacing: 0.2em; font-weight: 700; }
 
-        /* 海報佈局 (隱藏) */
-        #poster-export {
-            width: 600px; height: 950px; background: #020617; padding: 60px;
-            display: flex; flex-direction: column; justify-content: space-between;
-            position: fixed; left: -9999px;
+        /* --- 全玻璃擬物客製化介面 --- */
+        #modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+            z-index: 50; display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
         }
+        #modal-overlay.active { display: flex; opacity: 1; }
+
+        /* 半透明面板 */
+        .modal-content {
+            display: flex; flex-direction: row; gap: 2rem;
+            background: rgba(15, 23, 42, 0.45); /* 半透明深藍 */
+            backdrop-filter: blur(24px); /* 強烈背景模糊 */
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 2rem; border-radius: 24px;
+            max-width: 95vw; max-height: 90vh; overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .modal-content { flex-direction: column; padding: 1.5rem; gap: 1.5rem; border-radius: 16px; }
+            :root { --poster-scale: 0.38; }
+        }
+
+        /* 預覽區容器 */
+        .preview-container {
+            width: calc(600px * var(--poster-scale)); 
+            height: calc(950px * var(--poster-scale)); 
+            border-radius: 12px; overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative; flex-shrink: 0;
+        }
+
+        #poster-export {
+            width: 600px; height: 950px; padding: 60px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            position: absolute; top: 0; left: 0; transform-origin: top left;
+            transform: scale(var(--poster-scale)); transition: all 0.3s ease;
+        }
+
+        /* 海報背景樣式 */
+        .bg-style-default { background: #020617; }
+        .bg-style-black { background: #000000; }
+        .bg-style-dawn { background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%); }
+        .bg-style-aurora { background: linear-gradient(135deg, #0f172a 0%, #312e81 50%, #020617 100%); }
+
+        /* 海報內容樣式切換 */
+        .layout-classic .poster-middle { justify-content: flex-end; }
+        .layout-center .poster-middle { justify-content: center; text-align: center; }
+        
+        .quote-bottom .poster-quote { order: 2; margin-top: 4rem; border-left: 4px solid var(--accent-color); padding-left: 2rem; }
+        .quote-top .poster-quote { order: 0; margin-bottom: 4rem; border-left: none; border-bottom: 4px solid var(--accent-color); padding-bottom: 1rem; padding-left: 0; }
+        
+        .style-default #card-d { font-family: 'Montserrat', sans-serif; text-shadow: none; -webkit-text-stroke: 0px transparent; color: var(--num-color); }
+        .style-outline #card-d { font-family: 'Montserrat', sans-serif; color: transparent !important; -webkit-text-stroke: 4px var(--num-color); }
+        .style-serif #card-d { font-family: 'Noto Serif TC', serif; color: var(--num-color); }
+
+        /* --- 自訂義半透明下拉選單 --- */
+        .custom-select-wrapper { position: relative; user-select: none; z-index: 10; }
+        .custom-select-display {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.6rem 1rem; border-radius: 0.5rem;
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer; transition: all 0.2s;
+            font-size: 0.875rem; color: #fff;
+        }
+        .custom-select-display:hover { background: rgba(255, 255, 255, 0.1); }
+        .custom-select-options {
+            position: absolute; top: calc(100% + 5px); left: 0; width: 100%;
+            background: rgba(15, 23, 42, 0.7); /* 半透明選單底色 */
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 0.5rem; overflow: hidden;
+            display: none; flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-height: 200px; overflow-y: auto;
+        }
+        .custom-select-options.open { display: flex; }
+        .custom-option {
+            padding: 0.6rem 1rem; cursor: pointer; font-size: 0.875rem; color: #cbd5e1;
+            transition: background 0.2s, color 0.2s;
+        }
+        .custom-option:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+        .custom-option.selected { color: var(--accent-color); font-weight: bold; background: rgba(255,255,255,0.05); }
+
+        /* 滾動條美化 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+        /* 浮動通知 */
+        #toast {
+            position: fixed; top: 20px; right: -300px; z-index: 1000;
+            background: #ef4444; color: white; padding: 12px 24px;
+            border-radius: 8px; font-weight: bold; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+            transition: right 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #toast.show { right: 20px; }
     </style>
 </head>
-<body oncontextmenu="return false;">
+<body oncontextmenu="return false;" ondragstart="return false;" onselectstart="return false;">
 
     <div class="ghost-watermark">
-        <script>for(let i=0; i<20; i++) { document.write('<div class="mono p-8">ORIGINAL-BY-JAKE529</div>'); }</script>
+        <script>for(let i=0; i<30; i++) { document.write('<div class="mono p-8">TRACKER-V4-PRO</div>'); }</script>
     </div>
 
+    <div id="toast">系統提示</div>
+
     <div class="container-main">
-        <div class="opacity-20 tracking-[1.5em] text-[10px] font-black uppercase mb-6">115 Exam Tracker</div>
+        <div class="opacity-30 tracking-[1em] text-[12px] font-black uppercase mb-6 sans">115 會考倒數</div>
         
         <div class="relative">
             <div id="ui-d" class="d-num">---</div>
             <div class="flex items-center justify-center gap-4 mt-4">
                 <div class="h-[1px] w-12 bg-blue-500/30"></div>
-                <div class="text-blue-500 font-black tracking-[0.5em] text-xs uppercase">Days Left</div>
+                <div class="text-blue-500 font-black tracking-[0.5em] text-sm sans">剩餘天數</div>
                 <div class="h-[1px] w-12 bg-blue-500/30"></div>
             </div>
         </div>
 
         <div class="time-box">
-            <div class="time-unit">
-                <span id="ui-h" class="time-val mono">00</span>
-                <span class="time-label">Hours</span>
-            </div>
-            <div class="time-unit">
-                <span id="ui-m" class="time-val mono">00</span>
-                <span class="time-label">Minutes</span>
-            </div>
-            <div class="time-unit">
-                <span id="ui-s" class="time-val mono text-blue-500">00</span>
-                <span class="time-label">Seconds</span>
-            </div>
+            <div class="time-unit"><span id="ui-h" class="time-val mono">00</span><span class="time-label sans">小時</span></div>
+            <div class="time-unit"><span id="ui-m" class="time-val mono">00</span><span class="time-label sans">分鐘</span></div>
+            <div class="time-unit"><span id="ui-s" class="time-val mono text-blue-500">00</span><span class="time-label sans">秒</span></div>
         </div>
 
         <div class="mt-12 space-y-8 w-full max-w-sm">
-            <p id="ui-quote" class="text-lg font-light tracking-[0.2em] text-white/40 italic"></p>
+            <p id="ui-quote" class="text-lg font-light tracking-[0.2em] text-white/50 italic serif"></p>
             
             <div class="flex flex-col items-center gap-6">
-                <button id="btn-dl" class="w-full max-w-[280px] py-4 bg-white text-black font-black text-xs tracking-[0.5em] rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-xl active:scale-95">
-                    生成分享海報
+                <button id="btn-open-modal" class="w-full max-w-[280px] py-4 bg-white/10 backdrop-blur-md border border-white/20 text-white font-black text-sm tracking-[0.5em] rounded-xl hover:bg-white/20 transition-all shadow-xl active:scale-95 sans">
+                     客製分享海報(測試版)
                 </button>
-                <p class="text-xs text-white/40 tracking-[0.2em] text-center font-medium leading-relaxed border-t border-white/5 pt-4">
-                    ⚠ 實際考試日期請以官方公告為準
+                <p class="text-[10px] text-white/30 tracking-[0.2em] text-center font-bold leading-relaxed border-t border-white/10 pt-4 sans">
+                    ⚠ 實際考試日期請以官方公告為準<br>
+                    目前每三小時僅可生成一張圖片。
                 </p>
             </div>
         </div>
     </div>
 
-    <div id="poster-export">
-        <div class="flex justify-between items-start">
-            <div class="space-y-1">
-                <span class="text-blue-600 font-black text-[10px] tracking-[0.3em] uppercase italic">Time Tracker</span>
-                <h2 class="text-3xl font-black tracking-tighter text-white">115 會考倒數</h2>
-            </div>
-        </div>
+    <!-- 客製化分享模態框 (全玻璃擬物) -->
+    <div id="modal-overlay">
+        <div class="modal-content relative" onclick="event.stopPropagation();">
+            <button id="btn-close" class="absolute top-4 right-4 text-white/40 hover:text-white text-3xl font-black transition-colors">&times;</button>
+            
+            <!-- 動態生成的控制面板 -->
+            <div class="flex flex-col gap-4 w-full max-w-[260px] pt-2" id="controls-container">
+                <h3 class="text-xl font-black text-white sans border-b border-white/10 pb-2 mb-2">海報客製化</h3>
+                <!-- JS 將在此處插入客製化下拉選單 -->
 
-        <div class="my-auto relative">
-            <div class="mb-4 opacity-30 text-[10px] font-black tracking-[0.4em] uppercase">Remaining Time</div>
-            <div class="flex items-baseline">
-                <span id="card-d" style="font-size: 210px; font-family: 'Montserrat'; font-weight: 900; line-height: 0.8; color: #fff;">---</span>
-                <span class="text-4xl font-black ml-4 opacity-10">天</span>
+                <div class="mt-auto pt-4">
+                    <button id="btn-dl" class="w-full py-4 bg-blue-600/80 backdrop-blur-md border border-blue-400/30 text-white font-black text-sm tracking-[0.3em] rounded-xl hover:bg-blue-500 transition-all shadow-lg shadow-blue-500/20 active:scale-95 sans">
+                        📥 確認下載圖片
+                    </button>
+                    <p id="limit-hint" class="text-[10px] text-center mt-3 text-white/40 font-bold tracking-wider"></p>
+                </div>
             </div>
-            <div class="mt-16 border-l-4 border-blue-600 pl-8">
-                <p id="card-quote" class="text-4xl font-black leading-tight tracking-tight text-white"></p>
-            </div>
-        </div>
 
-        <div class="flex justify-between items-end border-t border-white/10 pt-10">
-            <div class="flex-1">
-                <p id="card-url" class="text-[14px] font-bold mono text-white/40 tracking-tighter uppercase"></p>
-                <p class="text-[11px] text-blue-500/80 tracking-widest font-bold mt-2">
-                    ⚠ 實際考試日期請以官方公告為準
-                </p>
-            </div>
-            <div class="text-right">
-                <p class="text-[8px] text-white/20 font-bold mb-1">ORIGINAL DESIGN</p>
-                <span class="text-[8px] font-bold text-white/5 mono">V2.7_STABLE</span>
+            <!-- 預覽區域 -->
+            <div class="preview-container">
+                <div id="poster-export" class="bg-style-default layout-classic quote-bottom style-default">
+                    <div class="flex justify-between items-start">
+                        <div class="space-y-1">
+                            <span class="text-blue-500 font-black text-[12px] tracking-[0.3em] uppercase italic mono drop-shadow-md">Time Tracker</span>
+                            <h2 class="text-4xl font-black tracking-tighter text-white sans drop-shadow-lg">115 會考倒數</h2>
+                        </div>
+                    </div>
+
+                    <div class="poster-middle flex-1 flex flex-col justify-center relative my-8">
+                        <div class="order-1 flex flex-col items-start w-full" style="align-items: inherit;">
+                            <div class="mb-4 opacity-40 text-[12px] font-black tracking-[0.4em] uppercase sans drop-shadow-md">剩餘時間</div>
+                            <div class="flex items-baseline" style="justify-content: inherit;">
+                                <span id="card-d" style="font-size: 220px; line-height: 0.8; font-weight: 900; transition: all 0.3s;">---</span>
+                                <span class="text-5xl font-black ml-4 opacity-20 sans drop-shadow-md">天</span>
+                            </div>
+                        </div>
+                        <div class="poster-quote transition-all duration-300 w-full drop-shadow-xl" style="text-align: inherit;">
+                            <p id="card-quote" class="text-[34px] font-black leading-tight tracking-wider text-white serif"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-end border-t border-white/10 pt-10 mt-auto">
+                        <div class="flex-1">
+                            <p id="card-url" class="text-[14px] font-bold mono text-white/40 tracking-tighter uppercase"></p>
+                            <p class="text-[12px] text-blue-400/80 tracking-widest font-bold mt-2 sans">
+                                ⚠ 實際考試日期請以官方公告為準
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] text-white/20 font-bold mb-1 mono">OPEN SOURCE FONT</p>
+                            <span class="text-[10px] font-bold text-white/5 mono">V4.0_GLASS</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
-        (function() {
-            const _q = ["願你在合筆入鞘之時，有如拔劍出征之勢。", "乾坤未定，你我皆是黑馬。", "所有努力，都會在終點綻放。", "所謂的奇蹟，是努力的另一個名字。", "星光不問趕路人，時光不負有心人。"];
-            const _targetDate = new Date("2026-05-16T00:00:00").getTime();
-            const _selectedQuote = _q[Math.floor(Math.random() * _q.length)];
+        // 快捷鍵防護
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','i','J','j'].includes(e.key)) || (e.ctrlKey && ['U','u'].includes(e.key))) {
+                e.preventDefault(); showToast("安全機制已啟動，禁止此操作。"); return false;
+            }
+        });
 
-            function _refresh() {
-                const now = new Date().getTime();
-                const diff = _targetDate - now;
-                const d_ui = Math.floor(diff / 86400000); 
-                const d_poster = Math.ceil(diff / 86400000); 
-                const h = Math.floor((diff % 86400000) / 3600000);
-                const m = Math.floor((diff % 3600000) / 60000);
-                const s = Math.floor((diff % 60000) / 1000);
+        const _q = [
+            "願你在合筆入鞘之時，有如拔劍出征之勢。", 
+            "乾坤未定，你我皆是黑馬。", 
+            "所有努力，都會在終點綻放。", 
+            "所謂的奇蹟，是努力的另一個名字。", 
+            "星光不問趕路人，時光不負有心人。",
+            "現在流的汗水，會化作未來的勳章。"
+        ];
+        
+        const _targetDate = new Date("2026-05-16T00:00:00").getTime();
+        let currentQuoteIndex = Math.floor(Math.random() * _q.length);
 
-                document.getElementById('ui-d').innerText = d_ui;
-                document.getElementById('ui-h').innerText = String(h).padStart(2, '0');
-                document.getElementById('ui-m').innerText = String(m).padStart(2, '0');
-                document.getElementById('ui-s').innerText = String(s).padStart(2, '0');
-                document.getElementById('ui-quote').innerText = _selectedQuote;
-                document.getElementById('card-d').innerText = d_poster;
-                document.getElementById('card-quote').innerText = _selectedQuote;
+        // --- 動態生成半透明選單的配置資料 ---
+        const uiConfigs = [
+            { id: 'bg', label: '背景主題', options: [
+                { val: 'bg-style-default', text: '🌌 星空深藍 (預設)' },
+                { val: 'bg-style-black', text: '⬛ 極簡純黑' },
+                { val: 'bg-style-dawn', text: '🌅 晨曦微光' },
+                { val: 'bg-style-aurora', text: '✨ 琉璃幻彩' }
+            ]},
+                       { id: 'q-pos', label: '名言位置', options: [
+                { val: 'quote-bottom', text: '置底排版 (預設)' },
+                { val: 'quote-top', text: '置頂排版' }
+            ]},
+            { id: 'style', label: '倒數樣式', options: [
+                { val: 'style-default', text: '經典實心 (預設)' },
+                { val: 'style-outline', text: '透空描邊' },
+                { val: 'style-serif', text: '人文襯線' }
+            ]},
+            { id: 'color', label: '主題色彩', options: [
+                { val: '#ffffff', text: '🤍 純淨白 (預設)' },
+                { val: '#60a5fa', text: '💙 未來藍' },
+                { val: '#facc15', text: '💛 榮耀金' },
+                { val: '#34d399', text: '💚 希望綠' }
+            ]},
+            { id: 'align', label: '排版對齊', options: [
+                { val: 'layout-classic', text: '靠左對齊 (預設)' },
+                { val: 'layout-center', text: '置中對齊' }
+            ]}
+        ];
+
+        // 渲染客製化選單
+        function renderCustomSelects() {
+            const container = document.getElementById('controls-container');
+            const btnDl = container.querySelector('.mt-auto'); // 取得下載按鈕區塊
+            
+            uiConfigs.forEach(config => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'space-y-1.5 custom-select-wrapper z-10'; // z-10 防止下拉被遮擋
                 
-                const site = window.location.hostname.toUpperCase() || "JAKE-TRACKER";
-                document.getElementById('card-url').innerText = "TRACKER-ID: " + site;
+                let optionsHtml = '';
+                config.options.forEach((opt, idx) => {
+                    optionsHtml += `<div class="custom-option ${idx === 0 ? 'selected' : ''}" data-type="${config.id}" data-val="${opt.val}">${opt.text}</div>`;
+                });
+
+                wrapper.innerHTML = `
+                    <label class="text-[11px] text-white/50 font-bold tracking-widest uppercase pl-1">${config.label}</label>
+                    <div class="custom-select-display group">
+                        <span class="selected-text">${config.options[0].text}</span>
+                        <svg class="w-4 h-4 text-white/50 group-hover:text-white transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="custom-select-options">${optionsHtml}</div>
+                `;
+                container.insertBefore(wrapper, btnDl);
+            });
+
+            // 綁定下拉選單事件
+            document.querySelectorAll('.custom-select-display').forEach(display => {
+                display.onclick = function(e) {
+                    e.stopPropagation();
+                    // 關閉其他開啟的選單
+                    document.querySelectorAll('.custom-select-options.open').forEach(opt => {
+                        if (opt !== this.nextElementSibling) opt.classList.remove('open');
+                    });
+                    this.nextElementSibling.classList.toggle('open');
+                    
+                    // 動態調整 z-index 確保當前點擊的選單在最上層
+                    document.querySelectorAll('.custom-select-wrapper').forEach(w => w.style.zIndex = '10');
+                    this.closest('.custom-select-wrapper').style.zIndex = '50';
+                };
+            });
+
+            document.querySelectorAll('.custom-option').forEach(option => {
+                option.onclick = function(e) {
+                    e.stopPropagation();
+                    const type = this.getAttribute('data-type');
+                    const val = this.getAttribute('data-val');
+                    const text = this.innerText;
+                    
+                    // 更新 UI
+                    const parent = this.closest('.custom-select-wrapper');
+                    parent.querySelector('.selected-text').innerText = text;
+                    parent.querySelectorAll('.custom-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    parent.querySelector('.custom-select-options').classList.remove('open');
+
+                    // 套用變更到海報
+                    applyChange(type, val);
+                };
+            });
+
+            // 點擊空白處關閉選單
+            document.addEventListener('click', () => {
+                document.querySelectorAll('.custom-select-options').forEach(opt => opt.classList.remove('open'));
+            });
+        }
+
+        // 處理客製化變更
+        function applyChange(type, val) {
+            const poster = document.getElementById('poster-export');
+            const root = document.documentElement;
+            const quoteEl = document.getElementById('card-quote');
+
+            switch(type) {
+                case 'bg':
+                    poster.classList.remove('bg-style-default', 'bg-style-black', 'bg-style-dawn', 'bg-style-aurora');
+                    poster.classList.add(val);
+                    break;
+              
+                    document.getElementById('ui-quote').innerText = _q[currentQuoteIndex];
+                    break;
+                case 'q-pos':
+                    poster.classList.remove('quote-bottom', 'quote-top');
+                    poster.classList.add(val);
+                    break;
+                case 'style':
+                    poster.classList.remove('style-default', 'style-outline', 'style-serif');
+                    poster.classList.add(val);
+                    break;
+                case 'color':
+                    root.style.setProperty('--num-color', val);
+                    root.style.setProperty('--accent-color', val === '#ffffff' ? '#3b82f6' : val);
+                    break;
+                case 'align':
+                    poster.classList.remove('layout-classic', 'layout-center');
+                    poster.classList.add(val);
+                    break;
+            }
+        }
+
+        // 初始化
+        renderCustomSelects();
+        document.getElementById('card-quote').innerText = _q[currentQuoteIndex];
+        document.getElementById('card-url').innerText = "TRACKER-ID: " + (window.location.hostname.toUpperCase() || "LOCAL-SYS");
+
+        // Toast 提示系統
+        let toastTimeout;
+        window.showToast = function(msg, isError = true) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.background = isError ? 'rgba(239, 68, 68, 0.9)' : 'rgba(16, 185, 129, 0.9)';
+            t.style.backdropFilter = 'blur(10px)';
+            t.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // 實時倒數計算
+        function _refresh() {
+            const now = new Date().getTime();
+            const diff = _targetDate - now;
+            
+            if(diff <= 0) {
+                document.getElementById('ui-d').innerText = "0"; document.getElementById('card-d').innerText = "0";
+                document.getElementById('ui-h').innerText = "00"; document.getElementById('ui-m').innerText = "00"; document.getElementById('ui-s').innerText = "00";
+                return;
             }
 
-            document.getElementById('btn-dl').onclick = function() {
-                const b = this; b.innerText = "生成中...";
-                html2canvas(document.getElementById('poster-export'), { scale: 2, backgroundColor: "#020617" })
+            document.getElementById('ui-d').innerText = Math.floor(diff / 86400000);
+            document.getElementById('card-d').innerText = Math.ceil(diff / 86400000); 
+            document.getElementById('ui-h').innerText = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+            document.getElementById('ui-m').innerText = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+            document.getElementById('ui-s').innerText = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+        }
+        setInterval(_refresh, 1000); _refresh();
+
+        // 系統限制參數
+        const RATE_LIMIT_KEY = '_jake_gen_ts_hash8472';
+        const RATE_LIMIT_MS = 3 * 60 * 60 * 1000; 
+
+        function checkRateLimit() {
+            const lastGen = localStorage.getItem(RATE_LIMIT_KEY);
+            if (!lastGen) return { allowed: true };
+            const elapsed = Date.now() - parseInt(lastGen, 10);
+            if (elapsed < RATE_LIMIT_MS) {
+                const remaining = RATE_LIMIT_MS - elapsed;
+                return { allowed: false, msg: `請等待 ${Math.floor(remaining / 3600000)} 小時 ${Math.floor((remaining % 3600000) / 60000)} 分鐘後生成。` };
+            }
+            return { allowed: true };
+        }
+
+        function updateLimitHint() {
+            const stat = checkRateLimit();
+            const hintEl = document.getElementById('limit-hint');
+            if(!stat.allowed) {
+                hintEl.innerText = "狀態：冷卻中 (" + stat.msg + ")";
+                hintEl.style.color = "#fca5a5"; 
+            } else {
+                hintEl.innerText = "狀態：可生成高畫質圖片";
+                hintEl.style.color = "#6ee7b7"; 
+            }
+        }
+
+        // Modal 開關
+        const modal = document.getElementById('modal-overlay');
+        document.getElementById('btn-open-modal').onclick = () => { updateLimitHint(); modal.classList.add('active'); };
+        document.getElementById('btn-close').onclick = () => modal.classList.remove('active');
+        modal.onclick = () => modal.classList.remove('active'); 
+
+        // 圖片生成與下載
+        document.getElementById('btn-dl').onclick = function() {
+            const limitCheck = checkRateLimit();
+            if (!limitCheck.allowed) { showToast("⛔ " + limitCheck.msg, true); return; }
+
+            const btn = this; const originalText = btn.innerText;
+            btn.innerText = "影像渲染中..."; btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const poster = document.getElementById('poster-export');
+            poster.style.transform = 'scale(1)';
+
+            setTimeout(() => {
+                html2canvas(poster, { scale: 2, backgroundColor: null, logging: false, useCORS: true })
                 .then(canvas => {
                     const link = document.createElement('a');
-                    link.download = `115會考倒數_D${document.getElementById('card-d').innerText}.png`;
-                    link.href = canvas.toDataURL();
-                    link.click();
-                    b.innerText = "生成分享海報";
-                });
-            };
-            setInterval(_refresh, 1000); _refresh();
-        })();
+                    link.download = `115會考_倒數${document.getElementById('card-d').innerText}天.png`;
+                    link.href = canvas.toDataURL('image/png'); link.click();
+                    localStorage.setItem(RATE_LIMIT_KEY, Date.now().toString());
+                    
+                    btn.innerText = "下載完成"; btn.classList.replace('bg-blue-600/80', 'bg-green-600/80');
+                    showToast(" 海報生成成功！", false); updateLimitHint();
+
+                    setTimeout(() => {
+                        btn.innerText = originalText; btn.disabled = false;
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        btn.classList.replace('bg-green-600/80', 'bg-blue-600/80');
+                        modal.classList.remove('active');
+                    }, 2000);
+                }).catch(() => {
+                    showToast("渲染失敗", true);
+                    btn.innerText = originalText; btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }).finally(() => { poster.style.transform = ''; });
+            }, 300);
+        };
     </script>
 </body>
 </html>
