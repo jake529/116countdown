@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>115會考倒數</title>
+    <title>116會考倒數</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -176,7 +176,7 @@
     <div id="toast">系統提示</div>
 
     <div class="container-main">
-        <div class="opacity-30 tracking-[1em] text-[12px] font-black uppercase mb-6 sans">115 會考倒數</div>
+        <div class="opacity-30 tracking-[1em] text-[12px] font-black uppercase mb-6 sans">116 會考倒數</div>
         
         <div class="relative">
             <div id="ui-d" class="d-num">---</div>
@@ -232,7 +232,7 @@
                     <div class="flex justify-between items-start">
                         <div class="space-y-1">
                             <span class="text-blue-500 font-black text-[12px] tracking-[0.3em] uppercase italic mono drop-shadow-md">Time Tracker</span>
-                            <h2 class="text-4xl font-black tracking-tighter text-white sans drop-shadow-lg">115 會考倒數</h2>
+                            <h2 class="text-4xl font-black tracking-tighter text-white sans drop-shadow-lg">116 會考倒數</h2>
                         </div>
                     </div>
 
@@ -283,7 +283,7 @@
             "現在流的汗水，會化作未來的勳章。"
         ];
         
-        const _targetDate = new Date("2026-05-16T00:00:00").getTime();
+        const _targetDate = new Date("2027-05-15T00:00:00").getTime();
         let currentQuoteIndex = Math.floor(Math.random() * _q.length);
 
         // --- 動態生成半透明選單的配置資料 ---
@@ -472,7 +472,7 @@
                 hintEl.innerText = "狀態：冷卻中 (" + stat.msg + ")";
                 hintEl.style.color = "#fca5a5"; 
             } else {
-                hintEl.innerText = "狀態：可生成高畫質圖片";
+                hintEl.innerText = "狀態：可生成海報";
                 hintEl.style.color = "#6ee7b7"; 
             }
         }
@@ -489,7 +489,7 @@
             if (!limitCheck.allowed) { showToast("⛔ " + limitCheck.msg, true); return; }
 
             const btn = this; const originalText = btn.innerText;
-            btn.innerText = "影像渲染中..."; btn.disabled = true;
+            btn.innerText = "海報製作中..."; btn.disabled = true;
             btn.classList.add('opacity-50', 'cursor-not-allowed');
 
             const poster = document.getElementById('poster-export');
@@ -499,7 +499,7 @@
                 html2canvas(poster, { scale: 2, backgroundColor: null, logging: false, useCORS: true })
                 .then(canvas => {
                     const link = document.createElement('a');
-                    link.download = `115會考_倒數${document.getElementById('card-d').innerText}天.png`;
+                    link.download = `116會考_倒數${document.getElementById('card-d').innerText}天.png`;
                     link.href = canvas.toDataURL('image/png'); link.click();
                     localStorage.setItem(RATE_LIMIT_KEY, Date.now().toString());
                     
@@ -513,7 +513,7 @@
                         modal.classList.remove('active');
                     }, 2000);
                 }).catch(() => {
-                    showToast("渲染失敗", true);
+                    showToast("製作失敗", true);
                     btn.innerText = originalText; btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed');
                 }).finally(() => { poster.style.transform = ''; });
             }, 300);
